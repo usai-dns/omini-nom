@@ -3,6 +3,8 @@ export interface Env {
   AI: Ai;
   KG_AUTH_SECRET: string;
   ENVIRONMENT: string;
+  CLAUDE_SESSION_KEY?: string;
+  CLAUDE_ORG_ID?: string;
 }
 
 export interface Entity {

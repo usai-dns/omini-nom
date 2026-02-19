@@ -9,6 +9,7 @@ import { logEvent } from './db/events';
 import { runJanitor } from './crons/janitor';
 import { runConfidenceDecay } from './crons/decay';
 import { runClustering } from './crons/cluster';
+import { runClaudeSync } from './crons/claude-sync';
 import { renderDashboard } from './ui/dashboard';
 import { renderEntityView } from './ui/entity-view';
 import { renderGraphView } from './ui/graph-view';
@@ -67,6 +68,11 @@ export default {
     if (hour === 3 && minute === 0) {
       // Daily clustering at 3am UTC
       ctx.waitUntil(runClustering(env).catch(console.error));
+    }
+
+    if (hour === 5 && minute === 0) {
+      // Daily Claude.ai conversation sync at 5am UTC
+      ctx.waitUntil(runClaudeSync(env).catch(console.error));
     }
   },
 };
@@ -159,6 +165,12 @@ async function route(
     // Maintenance
     if (method === 'POST' && path === '/maintenance/run') {
       const report = await runJanitor(env);
+      return Response.json({ success: true, data: report });
+    }
+
+    // Manual Claude.ai sync trigger
+    if (method === 'POST' && path === '/sync/claude') {
+      const report = await runClaudeSync(env);
       return Response.json({ success: true, data: report });
     }
 
