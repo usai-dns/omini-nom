@@ -97,10 +97,67 @@ export async function renderDashboard(env: Env): Promise<Response> {
       </div>`
     : '';
 
+  const ingestForm = `
+    <div class="card">
+      <h2>Quick Ingest</h2>
+      <p style="color:var(--text-muted);font-size:13px;margin-bottom:12px;">Paste a conversation, braindump, or notes. AI will extract entities and relationships automatically.</p>
+      <div id="ingest-form">
+        <textarea id="ingest-content" class="search-input" rows="6" placeholder="Paste conversation text, meeting notes, braindump..."></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px;align-items:center;">
+          <select id="ingest-source-type" class="search-input" style="flex:0 0 auto;width:180px;">
+            <option value="conversation">Conversation</option>
+            <option value="braindump">Braindump</option>
+            <option value="session">Session</option>
+            <option value="import">Import</option>
+          </select>
+          <input id="ingest-source-id" class="search-input" type="text" placeholder="Source URL or ID (optional)" style="flex:1;" />
+          <button class="btn" onclick="submitIngest()">Ingest</button>
+        </div>
+        <div id="ingest-result" style="margin-top:8px;font-size:13px;"></div>
+      </div>
+    </div>
+    <script>
+    async function submitIngest() {
+      const content = document.getElementById('ingest-content').value.trim();
+      if (!content) return;
+      const sourceType = document.getElementById('ingest-source-type').value;
+      const sourceId = document.getElementById('ingest-source-id').value.trim();
+      const resultEl = document.getElementById('ingest-result');
+      resultEl.style.color = 'var(--text-muted)';
+      resultEl.textContent = 'Ingesting...';
+
+      try {
+        const resp = await fetch('/ingest', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ content, source_type: sourceType, source_id: sourceId || undefined }),
+        });
+        const data = await resp.json();
+        if (data.success) {
+          const e = data.data.entities?.length || 0;
+          const r = data.data.relationships?.length || 0;
+          resultEl.style.color = 'var(--green)';
+          resultEl.textContent = 'Extracted ' + e + ' entities and ' + r + ' relationships.';
+          document.getElementById('ingest-content').value = '';
+          document.getElementById('ingest-source-id').value = '';
+          setTimeout(() => location.reload(), 1500);
+        } else {
+          resultEl.style.color = 'var(--red)';
+          resultEl.textContent = 'Error: ' + (data.error || 'unknown');
+        }
+      } catch (err) {
+        resultEl.style.color = 'var(--red)';
+        resultEl.textContent = 'Network error: ' + err.message;
+      }
+    }
+    </script>
+  `;
+
   const html = layout('Dashboard', `
     <h1>Knowledge Graph</h1>
     ${searchBar}
     ${statsGrid}
+    ${ingestForm}
     ${entityBreakdown}
     ${entityTable}
     ${activityLog}
